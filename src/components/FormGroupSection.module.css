@@ -4,11 +4,16 @@
  * only, so light and dark follow the theme.
  */
 
+/*
+ * The frame sits in the form's side padding: its negative side margins take back its own padding
+ * and border, so the fields inside keep the columns of the fields outside it.
+ */
 .section {
+  --section-inset: var(--space-lg);
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-field);
-  margin: var(--space-md) 0;
-  padding: var(--space-sm) var(--space-lg) var(--space-xs) var(--space-lg);
+  margin: var(--space-md) calc(-1 * (var(--section-inset) + 1px));
+  padding: var(--space-sm) var(--section-inset) var(--space-xs) var(--section-inset);
 }
 
 .section:first-child {
@@ -35,6 +40,7 @@
 
 @media only screen and (max-width: 480px) {
   .section {
-    padding: var(--space-xs) var(--space-sm);
+    --section-inset: var(--space-xs);
+    padding: var(--space-xs) var(--section-inset);
   }
 }
