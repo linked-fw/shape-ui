@@ -23,6 +23,8 @@ import { DynamicForm } from './DynamicFormField.js';
 import { inheritedFromName } from '../shape/inheritance.js';
 import { formOrderBy } from '../formOrder.js';
 import { type HostField, formEntries } from './hostFields.js';
+import { formSectionsBy } from '../formSections.js';
+import { FormGroupSection } from './FormGroupSection.js';
 // Shared by both form organisms — named for what it is, rather than one of its two
 // consumers importing the other's stylesheet.
 import style from './forms.module.css';
@@ -173,57 +175,65 @@ function EditInstanceForms({
 
             return (
               <>
-                {formEntries(visibleProps, hostFields).map((entry) => {
-                  if (entry.kind === 'host') {
-                    return (
-                      <motion.div
-                        key={`host:${entry.property.label}`}
-                        variants={staggerItem}
-                        transition={getTransition(reducedMotion)}
-                      >
-                        {entry.node}
-                      </motion.div>
-                    );
-                  }
-                  const propShape = entry.property;
-                  let required = propShape.minCount > 0;
-                  let formName = propShape.label;
-                  let label = propShape.label
-                    .replace(/([A-Z])/g, ' $1')
-                    .replace(/_/g, ' ')
-                    .replace(/^./, (char) => char.toUpperCase());
+                {formSectionsBy(
+                  formEntries(visibleProps, hostFields),
+                  (entry) => entry.property,
+                  shape.groups,
+                ).map((section) => (
+                  <FormGroupSection key={section.group?.id ?? ''} group={section.group}>
+                    {section.items.map((entry) => {
+                      if (entry.kind === 'host') {
+                        return (
+                          <motion.div
+                            key={`host:${entry.property.label}`}
+                            variants={staggerItem}
+                            transition={getTransition(reducedMotion)}
+                          >
+                            {entry.node}
+                          </motion.div>
+                        );
+                      }
+                      const propShape = entry.property;
+                      let required = propShape.minCount > 0;
+                      let formName = propShape.label;
+                      let label = propShape.label
+                        .replace(/([A-Z])/g, ' $1')
+                        .replace(/_/g, ' ')
+                        .replace(/^./, (char) => char.toUpperCase());
 
-                  let dataType;
-                  let nodeKind = propShape.nodeKind;
-                  if (nodeKind?.id === shacl.Literal.id) {
-                    dataType = propShape.datatype?.id.split('#')[1];
-                  }
-                  if (nodeKind?.id === shacl.IRI.id) {
-                    dataType = 'nodeShape';
-                  }
+                      let dataType;
+                      let nodeKind = propShape.nodeKind;
+                      if (nodeKind?.id === shacl.Literal.id) {
+                        dataType = propShape.datatype?.id.split('#')[1];
+                      }
+                      if (nodeKind?.id === shacl.IRI.id) {
+                        dataType = 'nodeShape';
+                      }
 
-                  return (
-                    <motion.div
-                      key={propShape.label}
-                      variants={staggerItem}
-                      transition={getTransition(reducedMotion)}
-                    >
-                      <DynamicForm
-                        dataType={dataType}
-                        formName={formName}
-                        label={label}
-                        placeholder={`Type ${label.toLowerCase()} here`}
-                        required={required}
-                        value={proxyOf[propShape.label]}
-                        of={proxyOf as any}
-                        property={propShape}
-                        shape={null}
-                        dependencyState={getDependencyState(propShape.label)}
-                        inheritedFrom={inheritedFromName(propShape, allShapes)}
-                      />
-                    </motion.div>
-                  );
-                })}
+                      return (
+                        <motion.div
+                          key={propShape.label}
+                          variants={staggerItem}
+                          transition={getTransition(reducedMotion)}
+                        >
+                          <DynamicForm
+                            dataType={dataType}
+                            formName={formName}
+                            label={label}
+                            placeholder={`Type ${label.toLowerCase()} here`}
+                            required={required}
+                            value={proxyOf[propShape.label]}
+                            of={proxyOf as any}
+                            property={propShape}
+                            shape={null}
+                            dependencyState={getDependencyState(propShape.label)}
+                            inheritedFrom={inheritedFromName(propShape, allShapes)}
+                          />
+                        </motion.div>
+                      );
+                    })}
+                  </FormGroupSection>
+                ))}
                 {availableExtras.length > 0 && (
                   <motion.div
                     variants={staggerItem}

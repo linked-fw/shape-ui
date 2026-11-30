@@ -8,7 +8,8 @@ import type {
 import {NodeBadge} from './NodeBadge.js';
 import ImageThumb from '@_linked/primitives/components/ImageThumb';
 import {getNodeDisplay} from '../shape/nodeDisplay.js';
-import {formOrder} from '../formOrder.js';
+import {formSections} from '../formSections.js';
+import {FormGroupSection} from './FormGroupSection.js';
 import {useRelationShapeResolver} from '../shape/relationShape.js';
 import {
   getTransition,
@@ -173,8 +174,8 @@ export function InstanceView({
   if (!subject) return null;
 
   // Only properties that actually have a value, never the identifier — it names the record
-  // rather than describing it — and never one the shape hides; in form order.
-  const populated = formOrder(shape?.propertyShapes ?? []).filter((prop) => {
+  // rather than describing it — and never one the shape hides; in form order, by group.
+  const populated = (shape?.propertyShapes ?? []).filter((prop) => {
     if (prop.label === 'id' || prop.displayHidden === true) return false;
     const value = subject[prop.label];
     return value !== undefined && value !== null && value !== '';
@@ -187,25 +188,29 @@ export function InstanceView({
       initial="initial"
       animate="animate"
     >
-      {populated.map((prop) => {
-        const value = subject[prop.label];
-        const formattedLabel =
-          prop.label.charAt(0).toUpperCase() + prop.label.slice(1);
-        const isStacked = shouldStack(value);
-        return (
-          <motion.div
-            key={prop.label}
-            className={cl(style.form, isStacked && style.stacked)}
-            variants={staggerItem}
-            transition={getTransition(reducedMotion)}
-          >
-            <div className={style.label}>
-              <label>{formattedLabel}</label>
-            </div>
-            <div className={style.value}>{renderValue(value, prop.label)}</div>
-          </motion.div>
-        );
-      })}
+      {formSections(populated, shape?.groups).map((section) => (
+        <FormGroupSection key={section.group?.id ?? ''} group={section.group}>
+          {section.items.map((prop) => {
+            const value = subject[prop.label];
+            const formattedLabel =
+              prop.label.charAt(0).toUpperCase() + prop.label.slice(1);
+            const isStacked = shouldStack(value);
+            return (
+              <motion.div
+                key={prop.label}
+                className={cl(style.form, isStacked && style.stacked)}
+                variants={staggerItem}
+                transition={getTransition(reducedMotion)}
+              >
+                <div className={style.label}>
+                  <label>{formattedLabel}</label>
+                </div>
+                <div className={style.value}>{renderValue(value, prop.label)}</div>
+              </motion.div>
+            );
+          })}
+        </FormGroupSection>
+      ))}
     </motion.div>
   );
 }

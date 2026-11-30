@@ -1,0 +1,40 @@
+/*
+ * A property group of a form or record view as a section: a heading (the group's label), a
+ * muted line with its description, and a light frame around its fields. Semantic theme tokens
+ * only, so light and dark follow the theme.
+ */
+
+.section {
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-field);
+  margin: var(--space-md) 0;
+  padding: var(--space-sm) var(--space-lg) var(--space-xs) var(--space-lg);
+}
+
+.section:first-child {
+  margin-top: var(--space-xs);
+}
+
+.section:last-child {
+  margin-bottom: var(--space-xs);
+}
+
+.heading {
+  margin: 0;
+  padding-top: var(--space-xs);
+  color: var(--text-primary);
+  font-size: var(--typography-font-size);
+  font-weight: 600;
+}
+
+.description {
+  margin: var(--space-2xs) 0 0;
+  color: var(--text-auxiliary);
+  font-size: var(--typography-small-size);
+}
+
+@media only screen and (max-width: 480px) {
+  .section {
+    padding: var(--space-xs) var(--space-sm);
+  }
+}

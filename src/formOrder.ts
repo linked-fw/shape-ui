@@ -16,15 +16,20 @@
 import type {PropertyShapeWire} from '@_linked/core/shapes/nodeShapeWire';
 import {inheritedFromId} from './shape/inheritance.js';
 
-function orderOf(property: PropertyShapeWire): number | undefined {
-  const order = property.order;
+/** Something with an optional `sh:order`: a property shape, or a property group. */
+interface Ordered {
+  order?: number;
+}
+
+function orderOf(item: Ordered): number | undefined {
+  const order = item.order;
   return typeof order === 'number' && Number.isFinite(order) ? order : undefined;
 }
 
 /** Stable: ordered ascending, then the unordered in their incoming order. */
-function sortBlock<T>(items: T[], propertyOf: (item: T) => PropertyShapeWire): T[] {
+function sortBlock<T>(items: T[], orderedOf: (item: T) => Ordered): T[] {
   return items
-    .map((item, index) => ({item, index, order: orderOf(propertyOf(item))}))
+    .map((item, index) => ({item, index, order: orderOf(orderedOf(item))}))
     .sort((a, b) => {
       if (a.order !== undefined && b.order !== undefined && a.order !== b.order) return a.order - b.order;
       if (a.order !== undefined && b.order === undefined) return -1;
@@ -42,10 +47,22 @@ export function formOrderBy<T>(
   items: readonly T[],
   propertyOf: (item: T) => PropertyShapeWire,
 ): T[] {
+  return inheritanceOrder(items, propertyOf, (item) => inheritedFromId(propertyOf(item)));
+}
+
+/**
+ * `items` with the inherited first, the root ancestor's block first, then the own; each block
+ * by `sh:order` (see the module comment). Shared by properties and property groups.
+ */
+export function inheritanceOrder<T>(
+  items: readonly T[],
+  orderedOf: (item: T) => Ordered,
+  inheritedOf: (item: T) => string | undefined,
+): T[] {
   const own: T[] = [];
   const inherited = new Map<string, T[]>();
   for (const item of items) {
-    const from = inheritedFromId(propertyOf(item));
+    const from = inheritedOf(item);
     if (!from) {
       own.push(item);
       continue;
@@ -56,8 +73,8 @@ export function formOrderBy<T>(
   }
   const ancestors = [...inherited.keys()].reverse();
   return [
-    ...ancestors.flatMap((id) => sortBlock(inherited.get(id)!, propertyOf)),
-    ...sortBlock(own, propertyOf),
+    ...ancestors.flatMap((id) => sortBlock(inherited.get(id)!, orderedOf)),
+    ...sortBlock(own, orderedOf),
   ];
 }
 
