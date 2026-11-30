@@ -73,6 +73,10 @@ export {
   labelProperty,
 } from './columns.js';
 
+export {formOrder, formOrderBy} from './formOrder.js';
+export type {FormEntry, HostField} from './components/hostFields.js';
+export {formEntries} from './components/hostFields.js';
+
 export {narrowSuggestions, searchInstancesWithDsl} from './search.js';
 export type {CatalogOptions} from './catalogScope.js';
 

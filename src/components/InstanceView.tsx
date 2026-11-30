@@ -8,6 +8,7 @@ import type {
 import {NodeBadge} from './NodeBadge.js';
 import ImageThumb from '@_linked/primitives/components/ImageThumb';
 import {getNodeDisplay} from '../shape/nodeDisplay.js';
+import {formOrder} from '../formOrder.js';
 import {useRelationShapeResolver} from '../shape/relationShape.js';
 import {
   getTransition,
@@ -171,10 +172,10 @@ export function InstanceView({
 
   if (!subject) return null;
 
-  // Only properties that actually have a value, and never the identifier — it names the
-  // record rather than describing it.
-  const populated = (shape?.propertyShapes ?? []).filter((prop) => {
-    if (prop.label === 'id') return false;
+  // Only properties that actually have a value, never the identifier — it names the record
+  // rather than describing it — and never one the shape hides; in form order.
+  const populated = formOrder(shape?.propertyShapes ?? []).filter((prop) => {
+    if (prop.label === 'id' || prop.displayHidden === true) return false;
     const value = subject[prop.label];
     return value !== undefined && value !== null && value !== '';
   });

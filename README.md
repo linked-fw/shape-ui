@@ -76,6 +76,16 @@ it. `AddInstanceForms` and `EditInstanceForms` then name that shape under the fi
 in the "Add optional field" menu ("from Action"), by its label in `allShapes` or else the last
 segment of its IRI. `inheritedFromName(property, shapes)` gives the same name.
 
+**Field order.** The forms (`AddInstanceForms`, `EditInstanceForms`), the record view
+(`InstanceView`) and the table's columns (`InstanceOverview`) render properties in form order:
+by `sh:order` ascending, properties without one after those with one, ties in the order the wire
+lists them; inherited properties first (the root ancestor's, then its child's, each in its own
+order), then the shape's own. `formOrder(properties)` returns that order, `formOrderBy(items,
+propertyOf)` the same for items that carry a property. A property with `displayHidden: true` is
+rendered by none of them, nor offered in "Add optional field". A host that renders a field
+itself (one the generic editors cannot edit) passes it to a form as `hostFields: [{property,
+node}]`; the form places it by its property's order.
+
 ## Tests
 
 ```sh
