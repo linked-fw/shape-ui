@@ -49,6 +49,7 @@ import type { BatchResult } from './InstanceOverview.js';
 import BatchEditDrawer from './BatchEditDrawer.js';
 import { InstanceDeletionDialog, type InstanceDeletionDialogProps } from './InstanceDeletionDialog.js';
 import style from './ReactTable.module.css';
+import {formOrder} from '../formOrder.js';
 
 export interface ReactTableProps {
   data: any[] | ShapeSet<any>;
@@ -468,8 +469,8 @@ function ReactTable({
                       </Select.Trigger>
                       <Select.Content>
                         <Select.Group>
-                          {shape?.propertyShapes
-                            ?.filter((p) => p.label !== 'id')
+                          {formOrder(shape?.propertyShapes ?? [])
+                            .filter((p) => p.label !== 'id' && p.displayHidden !== true)
                             .map((prop) => (
                               <Select.Item key={prop.label} value={prop.label}>
                                 {prop.label
