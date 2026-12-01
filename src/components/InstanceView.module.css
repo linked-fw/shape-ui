@@ -106,52 +106,56 @@
   color: var(--instance-view-gray-400, var(--color-gray-400));
 }
 
-.rows {
+/* A narrow screen: less padding; a phone's also the label above its value. */
+@media only screen and (max-width: 768px) {
+  .rows {
     padding: var(--space-sm) var(--space-md);
   }
 
-.form {
+  .form {
     padding: var(--space-md) 0;
   }
 
-.label {
+  .label {
     width: 35%;
     min-width: 100px;
     padding-right: var(--space-sm);
   }
 
-.value {
+  .value {
     width: 65%;
   }
+}
 
-.rows {
+@media only screen and (max-width: 480px) {
+  .rows {
     padding: var(--space-xs) var(--space-sm);
   }
 
-.form {
+  .form {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2xs);
     padding: var(--space-sm) 0;
   }
 
-.label {
+  .label {
     width: 100%;
     min-width: unset;
     padding-right: 0;
     margin-bottom: 0;
   }
 
-.label label {
+  .label label {
     font-size: var(--typography-small-size);
   }
 
-.value {
+  .value {
     width: 100%;
     max-height: none;
   }
 
-.value p {
+  .value p {
     font-size: var(--typography-small-size);
   }
-
+}
