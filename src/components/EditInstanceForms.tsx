@@ -25,6 +25,7 @@ import { formOrderBy } from '../formOrder.js';
 import { type HostField, formEntries } from './hostFields.js';
 import { formSectionsBy } from '../formSections.js';
 import { FormGroupSection } from './FormGroupSection.js';
+import { constraintsApply } from '../shape/validation.js';
 // Shared by both form organisms — named for what it is, rather than one of its two
 // consumers importing the other's stylesheet.
 import style from './forms.module.css';
@@ -194,7 +195,7 @@ function EditInstanceForms({
                         );
                       }
                       const propShape = entry.property;
-                      let required = propShape.minCount > 0;
+                      let required = propShape.minCount > 0 && constraintsApply(propShape);
                       let formName = propShape.label;
                       let label = propShape.label
                         .replace(/([A-Z])/g, ' $1')

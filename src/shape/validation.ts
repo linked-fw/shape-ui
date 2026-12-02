@@ -9,13 +9,22 @@ export interface FieldError {
 }
 
 /**
+ * Whether a property's constraints apply: a deactivated property shape (`sh:deactivated true`)
+ * is still shown, but none of its constraints is checked.
+ */
+export function constraintsApply(property: Pick<PropertyShapeWire, 'deactivated'>): boolean {
+  return property.deactivated !== true;
+}
+
+/**
  * Validate a single field value against its PropertyShape constraints.
- * Returns an error message string, or empty string if valid.
+ * Returns an error message string, or empty string if valid (always for a deactivated property).
  */
 export function validateField(
   property: PropertyShapeWire,
   value: any,
 ): string {
+  if (!constraintsApply(property)) return '';
   const nodeKind = property.nodeKind?.id;
   // Node-valued when core's `isRelation` says so — an IRI / blank-node node kind, or a
   // `sh:node` / `sh:class` — so its values are references (`{id}`), not strings.

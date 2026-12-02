@@ -80,8 +80,8 @@ export function classifyProperties(
     if (display.displayHidden === true) {
       visibility = 'hidden';
     }
-    // 1. SHACL constraint: minCount > 0 means required
-    else if (prop.minCount > 0) {
+    // 1. SHACL constraint: minCount > 0 means required (not when the property is deactivated)
+    else if (prop.minCount > 0 && prop.deactivated !== true) {
       visibility = 'required';
     }
     // 1b. A declared display rank is the shape stating the property matters. It is a

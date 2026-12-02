@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Icons } from '@_linked/icons';
 import type { FieldDependencyState } from '../shape/useFormDependencies.js';
 import { getNodeDisplay, humanizeEnumLabel, enumOptions } from '../shape/nodeDisplay.js';
-import { validateField } from '../shape/validation.js';
+import { constraintsApply, validateField } from '../shape/validation.js';
 import style from './DynamicFormField.module.css';
 import { FormField } from './FormField.js';
 import NodeValuesEditor from './NodeValuesEditor.js';
@@ -51,6 +51,7 @@ function toDateTimeInputValue(val: any): string {
 /** Compute HTML min/max attrs from SHACL inclusive/exclusive constraints */
 function computeNumericBounds(property: PropertyShapeWire, isInteger: boolean) {
   const attrs: Record<string, number> = {};
+  if (!constraintsApply(property)) return attrs;
   if (property.minInclusive != null) {
     attrs.min = property.minInclusive;
   } else if (property.minExclusive != null) {
@@ -380,9 +381,11 @@ function DynamicForm({
 
     // String (default) — also catches unknown datatypes
     const strAttrs: Record<string, any> = {};
-    if (property.minLength != null) strAttrs.minLength = property.minLength;
-    if (property.maxLength != null) strAttrs.maxLength = property.maxLength;
-    if (property.pattern) strAttrs.pattern = property.pattern;
+    if (constraintsApply(property)) {
+      if (property.minLength != null) strAttrs.minLength = property.minLength;
+      if (property.maxLength != null) strAttrs.maxLength = property.maxLength;
+      if (property.pattern) strAttrs.pattern = property.pattern;
+    }
 
     return (
       <FieldWrapper
