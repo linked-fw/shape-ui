@@ -19,7 +19,7 @@ import {
   classifyProperties,
   getVisibleProperties,
 } from '../shape/propertyVisibility.js';
-import { validateAllFields } from '../shape/validation.js';
+import { constraintsApply, validateAllFields } from '../shape/validation.js';
 import { DynamicForm } from './DynamicFormField.js';
 import { inheritedFromName } from '../shape/inheritance.js';
 import { formOrderBy } from '../formOrder.js';
@@ -247,7 +247,7 @@ function AddInstanceForms({
                         );
                       }
                       const propShape = entry.property;
-                      let required = propShape.minCount > 0;
+                      let required = propShape.minCount > 0 && constraintsApply(propShape);
                       let formName = propShape.label;
                       let label = propShape.label
                         .replace(/([A-Z])/g, ' $1')
