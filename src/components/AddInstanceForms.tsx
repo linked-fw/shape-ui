@@ -20,6 +20,7 @@ import {
   getVisibleProperties,
 } from '../shape/propertyVisibility.js';
 import { constraintsApply, validateAllFields } from '../shape/validation.js';
+import { formDefaults } from '../shape/formDefaults.js';
 import { DynamicForm } from './DynamicFormField.js';
 import { inheritedFromName } from '../shape/inheritance.js';
 import { formOrderBy } from '../formOrder.js';
@@ -86,7 +87,10 @@ function AddInstanceForms({
   hostFields,
 }: AddInstanceFormsProps) {
   const reducedMotion = useReducedMotion();
-  const formDataRef = useRef<Record<string, any>>(initialData ? { ...initialData } : {});
+  // A new record starts from the shape's defaults (`sh:defaultValue`); what a draft holds wins.
+  const formDataRef = useRef<Record<string, any>>(
+    shape ? { ...formDefaults(shape.propertyShapes ?? []), ...initialData } : { ...initialData },
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -145,11 +149,9 @@ function AddInstanceForms({
     });
   }, [depMap, onParentValueChange, isParent]);
 
-  // Initialize dependency state from draft/initial data
+  // Initialize dependency state from the starting values (defaults and draft data)
   useEffect(() => {
-    if (initialData) {
-      initFromData(initialData);
-    }
+    initFromData(formDataRef.current);
   }, []);
 
   // Immediate save for use before pick navigation — returns draftId
@@ -209,7 +211,7 @@ function AddInstanceForms({
         >
           {(() => {
             const classified = classifyProperties(shape.propertyShapes, propertyUsage || null, { codeUsage });
-            const autoVisible = getVisibleProperties(classified, 'form-add');
+            const autoVisible = getVisibleProperties(classified, 'form-add', formDataRef.current);
             const autoVisibleLabels = new Set(autoVisible.map((c) => c.property.label));
 
             const visibleProps = shape.propertyShapes.filter(

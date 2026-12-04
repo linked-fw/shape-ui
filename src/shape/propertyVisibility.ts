@@ -80,9 +80,10 @@ export function classifyProperties(
     if (display.displayHidden === true) {
       visibility = 'hidden';
     }
-    // 1. SHACL constraint: minCount > 0 means required (not when the property is deactivated)
-    else if (prop.minCount > 0 && prop.deactivated !== true) {
-      visibility = 'required';
+    // 1. SHACL constraint: minCount > 0 means required. A deactivated property is not
+    //    required, but it keeps its place among the shown fields.
+    else if (prop.minCount > 0) {
+      visibility = prop.deactivated === true ? 'used' : 'required';
     }
     // 1b. A declared display rank is the shape stating the property matters. It is a
     //     first-party statement, so it outranks the inferred signals below.
@@ -130,7 +131,8 @@ function hasValue(val: any): boolean {
  *
  * - auto: required + used (for tables); falls back to all if nothing qualifies
  * - full: all properties
- * - form-add: required + used (essential/common from code); falls back to all
+ * - form-add: required + used (essential/common from code) + properties the new record already
+ *   has a value for (a default, a draft's); falls back to all
  * - form-edit: required + used + properties with data on this instance; falls back to all
  */
 export function getVisibleProperties(
@@ -154,8 +156,12 @@ export function getVisibleProperties(
       break;
 
     case 'form-add':
+      // Also a property the new record already has a value for: a default, or a draft's.
       result = visible.filter(
-        (c) => c.visibility === 'required' || c.visibility === 'used'
+        (c) =>
+          c.visibility === 'required' ||
+          c.visibility === 'used' ||
+          (instanceData !== undefined && hasValue(instanceData[c.property.label]))
       );
       break;
 
