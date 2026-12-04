@@ -1,7 +1,8 @@
 import {describe, expect, test} from '@jest/globals';
 import type {PropertyShapeWire} from '@_linked/core/shapes/nodeShapeWire';
 import {shacl} from '@_linked/core/ontologies/shacl';
-import {constraintsApply, validateAllFields, validateField} from './validation';
+import {constraintsApply, fieldChoices, validateAllFields, validateField} from './validation';
+import {getPropertyUiType} from './propertyTypes';
 import {classifyProperties} from './propertyVisibility';
 
 const title = (extra: Partial<PropertyShapeWire> = {}): PropertyShapeWire =>
@@ -35,5 +36,20 @@ describe('a deactivated property shape', () => {
   test('a deactivated property with a minCount is not classified as required', () => {
     const [entry] = classifyProperties([title({deactivated: true})], null);
     expect(entry.visibility).not.toBe('required');
+  });
+});
+
+describe('a deactivated sh:in', () => {
+  const status = (extra: Partial<PropertyShapeWire> = {}) =>
+    title({in: ['open', 'closed'], datatype: {id: 'http://www.w3.org/2001/XMLSchema#string'}, ...extra} as Partial<PropertyShapeWire>);
+
+  test('an active one offers its members as choices', () => {
+    expect(fieldChoices(status()).map((c) => c.id)).toEqual(['open', 'closed']);
+    expect(getPropertyUiType(status())).toBe('enum-literal');
+  });
+
+  test('a deactivated one offers no choices: it is a free field of its datatype (forms, batch edit, filters)', () => {
+    expect(fieldChoices(status({deactivated: true}))).toEqual([]);
+    expect(getPropertyUiType(status({deactivated: true}))).toBe('text');
   });
 });
