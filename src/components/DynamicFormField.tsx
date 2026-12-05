@@ -7,8 +7,8 @@ import { Shape } from '@_linked/core/shapes/Shape';
 import { useState } from 'react';
 import { Icons } from '@_linked/icons';
 import type { FieldDependencyState } from '../shape/useFormDependencies.js';
-import { getNodeDisplay, humanizeEnumLabel, enumOptions } from '../shape/nodeDisplay.js';
-import { constraintsApply, validateField } from '../shape/validation.js';
+import { getNodeDisplay, humanizeEnumLabel } from '../shape/nodeDisplay.js';
+import { constraintsApply, fieldChoices, validateField } from '../shape/validation.js';
 import style from './DynamicFormField.module.css';
 import { FormField } from './FormField.js';
 import NodeValuesEditor from './NodeValuesEditor.js';
@@ -154,18 +154,20 @@ function DynamicForm({
   // `enumOptions` derives the label. `sh:in` carries members, not names — the DTO's `inValues`
   // looked like it carried names but they were the IRI's local part, computed at projection
   // time. Same answer, computed in one place.
-  const choices = enumOptions(property);
+  // A deactivated property's `sh:in` is not enforced, so it is a free field of its kind.
+  const choices = fieldChoices(property);
   if (choices.length > 0) {
     // A relation's member is a node, so it is written as a reference. A bare string on a
     // `sh:class`/`sh:node`/IRI property is a literal, and validation rejects it on save.
     const relation = isRelation(property);
     const toFieldValue = (selected: string) =>
       selected ? (relation ? { id: selected } : selected) : undefined;
+    const single = Array.isArray(value) ? value[0] : value;
     const currentValue =
-      value !== undefined && value !== null
-        ? typeof value === 'object' && value.id
-          ? value.id
-          : String(value)
+      single !== undefined && single !== null
+        ? typeof single === 'object' && single.id
+          ? single.id
+          : String(single)
         : '';
     return (
       <FieldWrapper

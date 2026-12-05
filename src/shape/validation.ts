@@ -17,6 +17,16 @@ export function constraintsApply(property: Pick<PropertyShapeWire, 'deactivated'
 }
 
 /**
+ * The choices a field offers: the members of the property's `sh:in`, or none when the property is
+ * deactivated — its `sh:in` is not enforced, so it is a free field of its datatype.
+ */
+export function fieldChoices(
+  property: Pick<PropertyShapeWire, 'deactivated'> & Parameters<typeof enumOptions>[0],
+): {id: string; label: string}[] {
+  return constraintsApply(property) ? enumOptions(property) : [];
+}
+
+/**
  * Validate a single field value against its PropertyShape constraints.
  * Returns an error message string, or empty string if valid (always for a deactivated property).
  */
