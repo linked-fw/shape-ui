@@ -22,6 +22,10 @@ import {
 import { validateAllFields } from '../shape/validation.js';
 import { DynamicForm } from './DynamicFormField.js';
 import { inheritedFromName } from '../shape/inheritance.js';
+import { formOrderBy } from '../formOrder.js';
+import { type HostField, formEntries } from './hostFields.js';
+import { formSectionsBy } from '../formSections.js';
+import { FormGroupSection } from './FormGroupSection.js';
 // Shared by both form organisms — named for what it is, rather than one of its two
 // consumers importing the other's stylesheet.
 import style from './forms.module.css';
@@ -57,6 +61,11 @@ interface AddInstanceFormsProps {
   onClearDraft?: () => void;
   propertyUsage?: Record<string, PropertyUsageData> | null;
   codeUsage?: Record<string, CodeUsageData> | null;
+  /**
+   * Fields the host renders itself (one whose path has several steps, say), placed among the
+   * form's own by their property's form order. Always shown.
+   */
+  hostFields?: HostField[];
 }
 
 function AddInstanceForms({
@@ -74,6 +83,7 @@ function AddInstanceForms({
   onClearDraft,
   propertyUsage,
   codeUsage,
+  hostFields,
 }: AddInstanceFormsProps) {
   const reducedMotion = useReducedMotion();
   const formDataRef = useRef<Record<string, any>>(initialData ? { ...initialData } : {});
@@ -205,53 +215,80 @@ function AddInstanceForms({
             const visibleProps = shape.propertyShapes.filter(
               (p) => autoVisibleLabels.has(p.label) || extraFields.has(p.label)
             );
-            const availableExtras = classified.filter(
-              (c) => !autoVisibleLabels.has(c.property.label) && !extraFields.has(c.property.label)
+            // Never a hidden property: the shape says not to show it, so it is no extra either.
+            const availableExtras = formOrderBy(
+              classified.filter(
+                (c) =>
+                  c.visibility !== 'hidden' &&
+                  !autoVisibleLabels.has(c.property.label) &&
+                  !extraFields.has(c.property.label)
+              ),
+              (c) => c.property
             );
 
             return (
               <>
-                {visibleProps.map((propShape, i) => {
-                  let required = propShape.minCount > 0;
-                  let formName = propShape.label;
-                  let label = propShape.label
-                    .replace(/([A-Z])/g, ' $1')
-                    .replace(/_/g, ' ')
-                    .replace(/^./, (char) => char.toUpperCase());
+                {formSectionsBy(
+                  formEntries(visibleProps, hostFields),
+                  (entry) => entry.property,
+                  shape.groups,
+                ).map((section) => (
+                  <FormGroupSection key={section.group?.id ?? ''} group={section.group}>
+                    {section.items.map((entry) => {
+                      if (entry.kind === 'host') {
+                        return (
+                          <motion.div
+                            key={`host:${entry.property.label}`}
+                            variants={staggerItem}
+                            transition={getTransition(reducedMotion)}
+                          >
+                            {entry.node}
+                          </motion.div>
+                        );
+                      }
+                      const propShape = entry.property;
+                      let required = propShape.minCount > 0;
+                      let formName = propShape.label;
+                      let label = propShape.label
+                        .replace(/([A-Z])/g, ' $1')
+                        .replace(/_/g, ' ')
+                        .replace(/^./, (char) => char.toUpperCase());
 
-                  let dataType;
-                  let nodeKind = propShape.nodeKind;
-                  if (nodeKind?.id === shacl.Literal.id) {
-                    dataType = propShape.datatype?.id.split('#')[1];
-                  }
-                  if (nodeKind?.id === shacl.IRI.id) {
-                    dataType = 'nodeShape';
-                  }
+                      let dataType;
+                      let nodeKind = propShape.nodeKind;
+                      if (nodeKind?.id === shacl.Literal.id) {
+                        dataType = propShape.datatype?.id.split('#')[1];
+                      }
+                      if (nodeKind?.id === shacl.IRI.id) {
+                        dataType = 'nodeShape';
+                      }
 
-                  return (
-                    <motion.div
-                      key={propShape.label}
-                      variants={staggerItem}
-                      transition={getTransition(reducedMotion)}
-                    >
-                      <DynamicForm
-                        dataType={dataType}
-                        formName={formName}
-                        label={label}
-                        placeholder={`Type ${label.toLowerCase()} here`}
-                        required={required}
-                        value={formDataRef.current[propShape.label]}
-                        of={proxyOf as any}
-                        property={propShape}
-                        shape={null}
-                        onBeforeNavigate={handleBeforeNavigate}
-                        error={fieldErrors[propShape.label]}
-                        dependencyState={getDependencyState(propShape.label)}
-                        inheritedFrom={inheritedFromName(propShape, allShapes)}
-                      />
-                    </motion.div>
-                  );
-                })}
+                      return (
+                        <motion.div
+                          key={propShape.label}
+                          variants={staggerItem}
+                          transition={getTransition(reducedMotion)}
+                        >
+                          <DynamicForm
+                            dataType={dataType}
+                            formName={formName}
+                            label={label}
+                            placeholder={`Type ${label.toLowerCase()} here`}
+                            required={required}
+                            value={formDataRef.current[propShape.label]}
+                            of={proxyOf as any}
+                            property={propShape}
+                            shape={null}
+                            onBeforeNavigate={handleBeforeNavigate}
+                            error={fieldErrors[propShape.label]}
+                            dependencyState={getDependencyState(propShape.label)}
+                            inheritedFrom={inheritedFromName(propShape, allShapes)}
+                          />
+                        </motion.div>
+                      );
+                    })}
+                  </FormGroupSection>
+                ))}
                 {availableExtras.length > 0 && (
                   <motion.div
                     variants={staggerItem}

@@ -90,7 +90,7 @@ describe('the CMS forms mark inherited fields', () => {
         onComplete={() => {}}
       />,
     );
-    expect(labels(html)).toEqual(['Title *', 'Owner * from Action']);
+    expect(labels(html)).toEqual(['Owner * from Action', 'Title *']);
     expect(html).toContain('<span class="inheritedFrom">from Action</span>');
   });
 
@@ -102,7 +102,7 @@ describe('the CMS forms mark inherited fields', () => {
         of={{id: `${base}data/1`, title: 'Plan', owner: 'Ann'}}
       />,
     );
-    expect(labels(html)).toEqual(['Title *', 'Owner * from Action']);
+    expect(labels(html)).toEqual(['Owner * from Action', 'Title *']);
   });
 
   test('without allShapes the marker names the shape from its IRI', () => {
@@ -116,6 +116,6 @@ describe('the CMS forms mark inherited fields', () => {
     const html = renderToStaticMarkup(
       <AddInstanceForms shapeId={task.id} shape={fromIri} onComplete={() => {}} />,
     );
-    expect(labels(html)).toEqual(['Title *', 'Owner * from Base Action']);
+    expect(labels(html)).toEqual(['Owner * from Base Action', 'Title *']);
   });
 });

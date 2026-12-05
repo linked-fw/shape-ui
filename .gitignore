@@ -9,3 +9,6 @@ yarn.lock
 # (.js alone is NOT ignored — some packages have legit .js test helpers/config.)
 src/**/*.d.ts
 src/**/*.js.map
+
+# Vite and Vitest caches
+.vite-cache/
