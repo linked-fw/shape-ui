@@ -64,6 +64,22 @@
   flex-wrap: wrap;
 }
 
+/* === Text over several lines: the text field's look, taller, resizable in height === */
+.textAreaField {
+  box-shadow: none;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-field);
+  margin: var(--space-sm) 0;
+  padding: var(--space-sm-plus) var(--field-padding-x);
+  background-color: var(--field-bg);
+  color: var(--field-text);
+  font-size: var(--typography-small-size);
+  font-family: inherit;
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+}
+
 /* === Text Form Field === */
 .textFormField {
   box-shadow: none;

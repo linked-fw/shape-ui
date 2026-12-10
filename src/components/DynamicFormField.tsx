@@ -1,5 +1,5 @@
 import { Tooltip } from '@_linked/primitives/components/Tooltip';
-import type { PropertyShapeWire } from '@_linked/core/shapes/nodeShapeWire';
+import type { NodeShapeWire, PropertyShapeWire } from '@_linked/core/shapes/nodeShapeWire';
 import { shacl } from '@_linked/core/ontologies/shacl';
 import { isRelation } from '@_linked/core/shapes/relationShape';
 import * as xsd from '@_linked/xsd/ontologies/xsd';
@@ -12,6 +12,9 @@ import { constraintsApply, fieldChoices, validateField } from '../shape/validati
 import style from './DynamicFormField.module.css';
 import { FormField } from './FormField.js';
 import NodeValuesEditor from './NodeValuesEditor.js';
+import { PartsField } from './PartsField.js';
+import { TextareaEditor } from './TextareaEditor.js';
+import { partShapeOf } from '../shape/parts.js';
 
 interface DynamicFormProps {
   dataType?;
@@ -30,6 +33,8 @@ interface DynamicFormProps {
   dependencyState?: FieldDependencyState;
   /** The name of the shape this field is inherited from; marked under the label when set. */
   inheritedFrom?: string;
+  /** The shapes the form knows: a parts field (`contains`) edits its values in its value shape's form. */
+  allShapes?: Record<string, NodeShapeWire>;
 }
 
 // Helper: format a Date or ISO string for <input type="date">
@@ -132,6 +137,7 @@ function DynamicForm({
   error: externalError,
   dependencyState,
   inheritedFrom,
+  allShapes,
 }: DynamicFormProps) {
   const [localError, setLocalError] = useState('');
   const displayError = externalError || localError;
@@ -148,6 +154,31 @@ function DynamicForm({
   // point at (incomplete shape data). A `sh:class` or `sh:node` alone is enough: the
   // value is a node.
   if (!nodeKind && !isRelation(property)) return null;
+
+  // ── Parts (`contains`) → each value edited in place, in a form of its shape ──
+  //
+  // A part belongs to its owner, so there is nothing to pick: the field adds, edits and removes
+  // its own values. A value shape the form does not know leaves it to the relation editor below.
+  const partShape = partShapeOf(property, allShapes);
+  if (partShape) {
+    return (
+      <FieldWrapper
+        label={label}
+        required={required}
+        error={displayError}
+        description={property.description}
+        inheritedFrom={inheritedFrom}
+      >
+        <PartsField
+          property={property}
+          valueShape={partShape}
+          of={of}
+          allShapes={allShapes}
+          label={label}
+        />
+      </FieldWrapper>
+    );
+  }
 
   // ── sh:in enumeration → render as <select> dropdown (both literal and IRI) ──
   //
@@ -389,6 +420,42 @@ function DynamicForm({
       if (property.pattern) strAttrs.pattern = property.pattern;
     }
 
+    const text =
+      value !== undefined && value !== null
+        ? typeof value === 'object'
+          ? getNodeDisplay(value)
+          : String(value)
+        : '';
+
+    // Text over several lines (`dash:singleLine false`) → a text area
+    if (property.singleLine === false) {
+      return (
+        <FieldWrapper
+          label={label}
+          required={required}
+          error={displayError}
+          description={property.description}
+          inheritedFrom={inheritedFrom}
+        >
+          <TextareaEditor
+            name={formName}
+            placeholder={placeholder}
+            className={style.textAreaField}
+            required={required}
+            rows={4}
+            of={{ [property.label]: text }}
+            property={property.label}
+            {...strAttrs}
+            onChange={(e) => { of[property.label] = e.target.value; }}
+            onBlur={(e) => {
+              of[property.label] = e.target.value;
+              handleBlur(e.target.value);
+            }}
+          />
+        </FieldWrapper>
+      );
+    }
+
     return (
       <FieldWrapper
         label={label}
@@ -403,13 +470,7 @@ function DynamicForm({
           placeholder={placeholder}
           className={style.textFormField}
           required={required}
-          defaultValue={
-            value !== undefined && value !== null
-              ? typeof value === 'object'
-                ? getNodeDisplay(value)
-                : String(value)
-              : ''
-          }
+          defaultValue={text}
           {...strAttrs}
           onChange={(e) => { of[property.label] = e.target.value; }}
           onBlur={(e) => {

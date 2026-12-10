@@ -172,3 +172,65 @@ describe('mintInstanceIri', () => {
     );
   });
 });
+
+describe('parts (a contains property)', () => {
+  const STEP = 'https://id.linked.cm/app/vocab#Step';
+  const recipe: NodeShapeWire = {
+    id: 'https://id.linked.cm/app/vocab#Recipe',
+    label: 'Recipe',
+    propertyShapes: [
+      {id: 'r1', label: 'title', path: {id: 'http://schema.org/name'}},
+      {id: 'r2', label: 'steps', path: {id: 'http://schema.org/step'}, contains: true, valueShape: {id: STEP}},
+    ],
+  } as NodeShapeWire;
+  const step: NodeShapeWire = {
+    id: STEP,
+    label: 'Step',
+    propertyShapes: [
+      {id: 's1', label: 'text', path: {id: 'http://schema.org/text'}},
+      {id: 's2', label: 'tool', path: {id: 'http://schema.org/tool'}},
+    ],
+  } as NodeShapeWire;
+
+  test('a new record creates its new parts with it, their values stripped like its own', async () => {
+    await createInstanceWithDsl(
+      recipe,
+      {title: 'Soup', steps: [{text: 'Chop', tool: {id: 'https://ex.org/knife', label: 'Knife'}, note: ''}]},
+      {dataRoot: 'https://ex.org/data'},
+    );
+    expect(createSet).toHaveBeenCalledWith({
+      title: 'Soup',
+      steps: [{text: 'Chop', tool: {id: 'https://ex.org/knife'}}],
+    });
+  });
+
+  test('an update keeps an existing part by its id and then updates it in place; a new one is created with the owner', async () => {
+    await updateInstanceWithDsl(
+      recipe,
+      'https://ex.org/data/r1',
+      {steps: [{id: 'https://ex.org/data/s1', text: 'Chop finely'}, {text: 'Boil'}]},
+      {resolveShape: async (iri) => (iri === STEP ? step : undefined)},
+    );
+    expect(updateFrom.mock.calls).toEqual([[recipe.id], [STEP]]);
+    expect(updateFor.mock.calls).toEqual([['https://ex.org/data/r1'], ['https://ex.org/data/s1']]);
+    expect(updateSet.mock.calls).toEqual([
+      [{steps: [{id: 'https://ex.org/data/s1'}, {text: 'Boil'}]}],
+      [{text: 'Chop finely'}],
+    ]);
+  });
+
+  test('a part given by its id alone is kept and not written', async () => {
+    await updateInstanceWithDsl(
+      recipe,
+      'https://ex.org/data/r1',
+      {steps: [{id: 'https://ex.org/data/s1', label: 'Chop'}]},
+      {resolveShape: async () => step},
+    );
+    expect(updateSet.mock.calls).toEqual([[{steps: [{id: 'https://ex.org/data/s1'}]}]]);
+  });
+
+  test('removing every part clears the property, which deletes them', async () => {
+    await updateInstanceWithDsl(recipe, 'https://ex.org/data/r1', {steps: []});
+    expect(updateSet).toHaveBeenCalledWith({steps: []});
+  });
+});

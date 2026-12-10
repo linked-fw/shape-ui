@@ -48,7 +48,7 @@ export function validateField(
         value === undefined ||
         value === null ||
         (Array.isArray(value) && value.length === 0);
-      if (isEmpty) return 'At least one selection is required';
+      if (isEmpty) return property.contains ? 'At least one is required' : 'At least one selection is required';
     } else {
       if (value === undefined || value === null || value === '') {
         return 'This field is required';

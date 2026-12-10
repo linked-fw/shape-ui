@@ -115,6 +115,7 @@ export {RadioButtonEditor} from './components/RadioButtonEditor.js';
 export {SelectEditor} from './components/SelectEditor.js';
 export {SwitchEditor} from './components/SwitchEditor.js';
 export {TextareaEditor} from './components/TextareaEditor.js';
+export {PartsField} from './components/PartsField.js';
 export {ToggleEditor} from './components/ToggleEditor.js';
 export {AvatarEditor} from './components/AvatarEditor.js';
 export {DateEditor} from './components/DateEditor.js';

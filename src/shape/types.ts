@@ -384,6 +384,12 @@ export interface BuilderPropertyShape {
   /** Is this property deactivated? (sh:deactivated) */
   deactivated?: boolean;
 
+  /** A text value may span several lines (the decorator's `multiLine`, `dash:singleLine false`). */
+  multiLine?: boolean;
+
+  /** Its values are parts of the record (the decorator's `contains`, `core:contains`). */
+  contains?: boolean;
+
   /** Severity level for violations (sh:severity, default: Violation) */
   severity?: ShapeSeverity;
 

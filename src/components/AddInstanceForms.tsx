@@ -285,6 +285,7 @@ function AddInstanceForms({
                             error={fieldErrors[propShape.label]}
                             dependencyState={getDependencyState(propShape.label)}
                             inheritedFrom={inheritedFromName(propShape, allShapes)}
+                            allShapes={allShapes}
                           />
                         </motion.div>
                       );

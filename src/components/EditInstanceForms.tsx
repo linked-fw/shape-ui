@@ -229,6 +229,7 @@ function EditInstanceForms({
                             shape={null}
                             dependencyState={getDependencyState(propShape.label)}
                             inheritedFrom={inheritedFromName(propShape, allShapes)}
+                            allShapes={allShapes}
                           />
                         </motion.div>
                       );

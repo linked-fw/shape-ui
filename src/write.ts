@@ -17,8 +17,9 @@
 
 import {CreateBuilder} from '@_linked/core/queries/CreateBuilder';
 import {UpdateBuilder} from '@_linked/core/queries/UpdateBuilder';
-import type {NodeShapeWire} from '@_linked/core/shapes/nodeShapeWire';
+import type {NodeShapeWire, PropertyShapeWire} from '@_linked/core/shapes/nodeShapeWire';
 import {buildInCatalog, type CatalogOptions} from './catalogScope.js';
+import {isPartLoaded, isPartsProperty, partFields} from './shape/parts.js';
 
 /** A form's values, keyed by property label. */
 export type InstanceValues = Record<string, unknown>;
@@ -29,13 +30,58 @@ export type InstanceValues = Record<string, unknown>;
  * A relation field carries `{id, label}` — the label is there so a draft can show a name
  * without re-reading the instance. It is display state, not a fact about the node, and
  * writing it would put a second, immediately stale copy of the label in the graph.
+ *
+ * An object without an id is a new node created with the write (a new part): its own values
+ * are stripped the same way, and its empty ones dropped.
  */
 function toGraphValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(toGraphValue);
-  if (value && typeof value === 'object' && 'id' in (value as Record<string, unknown>)) {
-    return {id: (value as {id: unknown}).id};
+  if (isPlainObject(value)) {
+    if ('id' in value) return {id: value.id};
+    return newNodeValues(value);
   }
   return value;
+}
+
+/** An object literal (not a Date or another class's instance). */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/** A new node's values as the graph should hold them: empty ones dropped, the others stripped. */
+function newNodeValues(values: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined || value === null || value === '') continue;
+    out[key] = toGraphValue(value);
+  }
+  return out;
+}
+
+/** An existing part of a write, with the values its form holds: updated in place after its owner. */
+interface PartUpdate {
+  shapeIri: string;
+  id: string;
+  values: Record<string, unknown>;
+}
+
+/**
+ * A parts property's value as its owner writes it. A new part (no id) is created with the
+ * owner's write; an existing one is kept by its `{id}` (core keeps a value it is sent again), and
+ * the values its form holds are collected in `updates`, to be written to the part itself. A part
+ * left out of the value is deleted by the owner's write, as the `contains` property owns it.
+ */
+function partsValue(property: PropertyShapeWire, value: unknown, updates: PartUpdate[]): unknown {
+  if (Array.isArray(value)) return value.map((v) => partsValue(property, v, updates));
+  if (!isPlainObject(value)) return value;
+  const part = value;
+  if (typeof part.id !== 'string') return toGraphValue(part);
+  if (isPartLoaded(part)) {
+    updates.push({shapeIri: property.valueShape!.id, id: part.id, values: partFields(part)});
+  }
+  return {id: part.id};
 }
 
 /** Labels the shape actually declares. Anything else is a stale form field. */
@@ -81,6 +127,7 @@ export async function createInstanceWithDsl(
   for (const [label, value] of Object.entries(values)) {
     if (value === undefined || value === null || value === '') continue;
     if (!known.has(label)) continue;
+    // A new record's parts are all new (an existing part has an owner already).
     data[label] = toGraphValue(value);
   }
 
@@ -106,17 +153,31 @@ export async function updateInstanceWithDsl(
   shape: NodeShapeWire,
   instanceId: string,
   values: InstanceValues,
-  options?: CatalogOptions,
+  options?: CatalogOptions & {
+    /** The shapes of the record's parts, to update an existing part in place. */
+    resolveShape?: (shapeIri: string) => Promise<NodeShapeWire | undefined>;
+  },
 ): Promise<void> {
-  const known = knownLabels(shape);
+  const properties = new Map(
+    (shape.propertyShapes ?? []).filter((p) => !!p.label).map((p) => [p.label, p]),
+  );
   const data: Record<string, unknown> = {};
+  const parts: PartUpdate[] = [];
   for (const [label, value] of Object.entries(values)) {
-    if (!known.has(label)) continue;
-    data[label] = value === '' || value === undefined ? null : toGraphValue(value);
+    const property = properties.get(label);
+    if (!property) continue;
+    if (value === '' || value === undefined) data[label] = null;
+    else data[label] = isPartsProperty(property) ? partsValue(property, value, parts) : toGraphValue(value);
   }
   if (Object.keys(data).length === 0) return;
   const builder = buildInCatalog(options, () =>
     (UpdateBuilder.from(shape.id) as any).for(instanceId).set(data),
   );
   await builder.exec();
+  // Each existing part after its owner: the owner's write keeps it, then it is updated in place.
+  for (const part of parts) {
+    const partShape = await options?.resolveShape?.(part.shapeIri);
+    if (!partShape) continue;
+    await updateInstanceWithDsl(partShape, part.id, part.values, options);
+  }
 }
