@@ -9,13 +9,32 @@ export interface FieldError {
 }
 
 /**
+ * Whether a property's constraints apply: a deactivated property shape (`sh:deactivated true`)
+ * is still shown, but none of its constraints is checked.
+ */
+export function constraintsApply(property: Pick<PropertyShapeWire, 'deactivated'>): boolean {
+  return property.deactivated !== true;
+}
+
+/**
+ * The choices a field offers: the members of the property's `sh:in`, or none when the property is
+ * deactivated — its `sh:in` is not enforced, so it is a free field of its datatype.
+ */
+export function fieldChoices(
+  property: Pick<PropertyShapeWire, 'deactivated'> & Parameters<typeof enumOptions>[0],
+): {id: string; label: string}[] {
+  return constraintsApply(property) ? enumOptions(property) : [];
+}
+
+/**
  * Validate a single field value against its PropertyShape constraints.
- * Returns an error message string, or empty string if valid.
+ * Returns an error message string, or empty string if valid (always for a deactivated property).
  */
 export function validateField(
   property: PropertyShapeWire,
   value: any,
 ): string {
+  if (!constraintsApply(property)) return '';
   const nodeKind = property.nodeKind?.id;
   // Node-valued when core's `isRelation` says so — an IRI / blank-node node kind, or a
   // `sh:node` / `sh:class` — so its values are references (`{id}`), not strings.
@@ -29,7 +48,7 @@ export function validateField(
         value === undefined ||
         value === null ||
         (Array.isArray(value) && value.length === 0);
-      if (isEmpty) return 'At least one selection is required';
+      if (isEmpty) return property.contains ? 'At least one is required' : 'At least one selection is required';
     } else {
       if (value === undefined || value === null || value === '') {
         return 'This field is required';

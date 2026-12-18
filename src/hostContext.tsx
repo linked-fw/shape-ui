@@ -31,6 +31,7 @@ import {registerRuntimeShapes} from '@_linked/core/shapes/registerRuntimeShape';
 import {sharedState} from '@_linked/core/utils/sharedState';
 import {narrowSuggestions, searchInstancesWithDsl} from './search.js';
 import {createInstanceWithDsl, updateInstanceWithDsl} from './write.js';
+import {selectInstance} from './read.js';
 
 /**
  * Where the host's catalog stands.
@@ -337,7 +338,7 @@ export function useHostShapeCatalog(): ShapeCatalog | undefined {
 /**
  * The host for the surrounding provider, with the defaults filled in.
  *
- * `searchInstances`, `createInstance` and `updateInstance` are supplied from the DSL when
+ * `searchInstances`, `createInstance`, `updateInstance` and `readInstance` are supplied from the DSL when
  * the host does not provide them, so reading, searching and saving all work with no host
  * wiring at all. Callers therefore never branch on whether a method exists — which they
  * previously had to, and which meant a host that forgot one rendered a silently empty
@@ -417,12 +418,19 @@ export function useDataManagerHost(): DataManagerHost {
 
     if (!filled.updateInstance) {
       filled.updateInstance = async (shapeIri, instanceId, values) =>
-        updateInstanceWithDsl(
-          await requireShape(shapeIri),
-          instanceId,
-          values,
-          await catalogOptions(),
-        );
+        updateInstanceWithDsl(await requireShape(shapeIri), instanceId, values, {
+          ...(await catalogOptions()),
+          resolveShape,
+        });
+    }
+
+    if (!filled.readInstance) {
+      filled.readInstance = async (shapeIri, instanceId) => {
+        const shape = await resolveShape(shapeIri);
+        if (!shape) return {rows: []};
+        const {row} = await selectInstance(shape, instanceId, {}, await catalogOptions());
+        return {rows: row ? [{...row, id: instanceId}] : []};
+      };
     }
 
     return filled;

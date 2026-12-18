@@ -73,6 +73,12 @@ export {
   labelProperty,
 } from './columns.js';
 
+export {formOrder, formOrderBy} from './formOrder.js';
+export type {FormGroup, FormSection} from './formSections.js';
+export {formGroupOrder, formSections, formSectionsBy, groupIsSection} from './formSections.js';
+export type {FormEntry, HostField} from './components/hostFields.js';
+export {formEntries} from './components/hostFields.js';
+
 export {narrowSuggestions, searchInstancesWithDsl} from './search.js';
 export type {CatalogOptions} from './catalogScope.js';
 
@@ -88,6 +94,8 @@ export type {ReactTableProps} from './components/ReactTable.js';
 export {InstanceView} from './components/InstanceView.js';
 export {default as AddInstanceForms} from './components/AddInstanceForms.js';
 export {default as EditInstanceForms} from './components/EditInstanceForms.js';
+export {FormGroupSection} from './components/FormGroupSection.js';
+export type {FormGroupSectionProps} from './components/FormGroupSection.js';
 export {InstanceDeletionDialog} from './components/InstanceDeletionDialog.js';
 export {default as BatchEditDrawer} from './components/BatchEditDrawer.js';
 export {default as CustomMultiSelect} from './components/CustomMultiSelect.js';
@@ -107,6 +115,7 @@ export {RadioButtonEditor} from './components/RadioButtonEditor.js';
 export {SelectEditor} from './components/SelectEditor.js';
 export {SwitchEditor} from './components/SwitchEditor.js';
 export {TextareaEditor} from './components/TextareaEditor.js';
+export {PartsField} from './components/PartsField.js';
 export {ToggleEditor} from './components/ToggleEditor.js';
 export {AvatarEditor} from './components/AvatarEditor.js';
 export {DateEditor} from './components/DateEditor.js';

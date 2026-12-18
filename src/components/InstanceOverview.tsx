@@ -5,6 +5,7 @@ import { useDataManagerHost } from '../hostContext.js';
 import { useRelationShapeResolver } from '../shape/relationShape.js';
 import type { TableMode } from '../columns.js';
 import { getNodeDisplay } from '../shape/nodeDisplay.js';
+import { formOrderBy } from '../formOrder.js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ImageThumb from '@_linked/primitives/components/ImageThumb';
 import {NodeBadge} from './NodeBadge.js';
@@ -223,7 +224,11 @@ function InstanceOverview<
     initialColumns.push(...columnConfig);
   } else {
     //dynamically define the columns based on the properties of the shape
-    Object.entries(properties || {}).forEach(([propLabel, propShape]) => {
+    // In form order, and never a property the shape hides — in any table mode.
+    formOrderBy(
+      Object.entries(properties || {}).filter(([, propShape]) => propShape.displayHidden !== true),
+      ([, propShape]) => propShape,
+    ).forEach(([propLabel, propShape]) => {
       //skip rdf:type
       if (propShape.id === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type') {
         return;

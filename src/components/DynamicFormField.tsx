@@ -1,5 +1,5 @@
 import { Tooltip } from '@_linked/primitives/components/Tooltip';
-import type { PropertyShapeWire } from '@_linked/core/shapes/nodeShapeWire';
+import type { NodeShapeWire, PropertyShapeWire } from '@_linked/core/shapes/nodeShapeWire';
 import { shacl } from '@_linked/core/ontologies/shacl';
 import { isRelation } from '@_linked/core/shapes/relationShape';
 import * as xsd from '@_linked/xsd/ontologies/xsd';
@@ -7,11 +7,14 @@ import { Shape } from '@_linked/core/shapes/Shape';
 import { useState } from 'react';
 import { Icons } from '@_linked/icons';
 import type { FieldDependencyState } from '../shape/useFormDependencies.js';
-import { getNodeDisplay, humanizeEnumLabel, enumOptions } from '../shape/nodeDisplay.js';
-import { validateField } from '../shape/validation.js';
+import { getNodeDisplay, humanizeEnumLabel } from '../shape/nodeDisplay.js';
+import { constraintsApply, fieldChoices, validateField } from '../shape/validation.js';
 import style from './DynamicFormField.module.css';
 import { FormField } from './FormField.js';
 import NodeValuesEditor from './NodeValuesEditor.js';
+import { PartsField } from './PartsField.js';
+import { TextareaEditor } from './TextareaEditor.js';
+import { partShapeOf } from '../shape/parts.js';
 
 interface DynamicFormProps {
   dataType?;
@@ -30,6 +33,8 @@ interface DynamicFormProps {
   dependencyState?: FieldDependencyState;
   /** The name of the shape this field is inherited from; marked under the label when set. */
   inheritedFrom?: string;
+  /** The shapes the form knows: a parts field (`contains`) edits its values in its value shape's form. */
+  allShapes?: Record<string, NodeShapeWire>;
 }
 
 // Helper: format a Date or ISO string for <input type="date">
@@ -51,6 +56,7 @@ function toDateTimeInputValue(val: any): string {
 /** Compute HTML min/max attrs from SHACL inclusive/exclusive constraints */
 function computeNumericBounds(property: PropertyShapeWire, isInteger: boolean) {
   const attrs: Record<string, number> = {};
+  if (!constraintsApply(property)) return attrs;
   if (property.minInclusive != null) {
     attrs.min = property.minInclusive;
   } else if (property.minExclusive != null) {
@@ -131,6 +137,7 @@ function DynamicForm({
   error: externalError,
   dependencyState,
   inheritedFrom,
+  allShapes,
 }: DynamicFormProps) {
   const [localError, setLocalError] = useState('');
   const displayError = externalError || localError;
@@ -148,23 +155,50 @@ function DynamicForm({
   // value is a node.
   if (!nodeKind && !isRelation(property)) return null;
 
+  // ── Parts (`contains`) → each value edited in place, in a form of its shape ──
+  //
+  // A part belongs to its owner, so there is nothing to pick: the field adds, edits and removes
+  // its own values. A value shape the form does not know leaves it to the relation editor below.
+  const partShape = partShapeOf(property, allShapes);
+  if (partShape) {
+    return (
+      <FieldWrapper
+        label={label}
+        required={required}
+        error={displayError}
+        description={property.description}
+        inheritedFrom={inheritedFrom}
+      >
+        <PartsField
+          property={property}
+          valueShape={partShape}
+          of={of}
+          allShapes={allShapes}
+          label={label}
+        />
+      </FieldWrapper>
+    );
+  }
+
   // ── sh:in enumeration → render as <select> dropdown (both literal and IRI) ──
   //
   // `enumOptions` derives the label. `sh:in` carries members, not names — the DTO's `inValues`
   // looked like it carried names but they were the IRI's local part, computed at projection
   // time. Same answer, computed in one place.
-  const choices = enumOptions(property);
+  // A deactivated property's `sh:in` is not enforced, so it is a free field of its kind.
+  const choices = fieldChoices(property);
   if (choices.length > 0) {
     // A relation's member is a node, so it is written as a reference. A bare string on a
     // `sh:class`/`sh:node`/IRI property is a literal, and validation rejects it on save.
     const relation = isRelation(property);
     const toFieldValue = (selected: string) =>
       selected ? (relation ? { id: selected } : selected) : undefined;
+    const single = Array.isArray(value) ? value[0] : value;
     const currentValue =
-      value !== undefined && value !== null
-        ? typeof value === 'object' && value.id
-          ? value.id
-          : String(value)
+      single !== undefined && single !== null
+        ? typeof single === 'object' && single.id
+          ? single.id
+          : String(single)
         : '';
     return (
       <FieldWrapper
@@ -380,9 +414,47 @@ function DynamicForm({
 
     // String (default) — also catches unknown datatypes
     const strAttrs: Record<string, any> = {};
-    if (property.minLength != null) strAttrs.minLength = property.minLength;
-    if (property.maxLength != null) strAttrs.maxLength = property.maxLength;
-    if (property.pattern) strAttrs.pattern = property.pattern;
+    if (constraintsApply(property)) {
+      if (property.minLength != null) strAttrs.minLength = property.minLength;
+      if (property.maxLength != null) strAttrs.maxLength = property.maxLength;
+      if (property.pattern) strAttrs.pattern = property.pattern;
+    }
+
+    const text =
+      value !== undefined && value !== null
+        ? typeof value === 'object'
+          ? getNodeDisplay(value)
+          : String(value)
+        : '';
+
+    // Text over several lines (`dash:singleLine false`) → a text area
+    if (property.singleLine === false) {
+      return (
+        <FieldWrapper
+          label={label}
+          required={required}
+          error={displayError}
+          description={property.description}
+          inheritedFrom={inheritedFrom}
+        >
+          <TextareaEditor
+            name={formName}
+            placeholder={placeholder}
+            className={style.textAreaField}
+            required={required}
+            rows={4}
+            of={{ [property.label]: text }}
+            property={property.label}
+            {...strAttrs}
+            onChange={(e) => { of[property.label] = e.target.value; }}
+            onBlur={(e) => {
+              of[property.label] = e.target.value;
+              handleBlur(e.target.value);
+            }}
+          />
+        </FieldWrapper>
+      );
+    }
 
     return (
       <FieldWrapper
@@ -398,13 +470,7 @@ function DynamicForm({
           placeholder={placeholder}
           className={style.textFormField}
           required={required}
-          defaultValue={
-            value !== undefined && value !== null
-              ? typeof value === 'object'
-                ? getNodeDisplay(value)
-                : String(value)
-              : ''
-          }
+          defaultValue={text}
           {...strAttrs}
           onChange={(e) => { of[property.label] = e.target.value; }}
           onBlur={(e) => {

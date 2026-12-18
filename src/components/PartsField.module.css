@@ -1,0 +1,23 @@
+/*
+ * The parts of a record: each part's fields in a light frame inside the field's value column,
+ * its remove button at the top, the add button under the last part. Semantic theme tokens only.
+ */
+.parts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.part {
+  width: 100%;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-field);
+  padding: var(--space-2xs) var(--space-md) var(--space-xs);
+}
+
+.partActions {
+  display: flex;
+  justify-content: flex-end;
+}

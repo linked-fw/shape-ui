@@ -110,7 +110,8 @@ describe('a host with resolveShapeCatalog', () => {
       {name: 'Ann'},
       {dataRoot: 'https://example.org/data', catalog},
     );
-    expect(updateInstanceWithDsl).toHaveBeenCalledWith(shape, 'urn:ann', {name: 'Bo'}, {catalog});
+    // With the shape lookup an existing part is updated through.
+    expect(updateInstanceWithDsl).toHaveBeenCalledWith(shape, 'urn:ann', {name: 'Bo'}, {catalog, resolveShape: expect.any(Function)});
     expect(registerRuntimeShapes).not.toHaveBeenCalled();
     // Once per host object, however many queries.
     expect(resolveShapeCatalog).toHaveBeenCalledTimes(1);
@@ -175,7 +176,7 @@ describe('a host without resolveShapeCatalog', () => {
       {name: 'Ann'},
       {dataRoot: 'https://example.org/data'},
     );
-    expect(updateInstanceWithDsl).toHaveBeenCalledWith(shape, 'urn:ann', {name: 'Bo'}, {});
+    expect(updateInstanceWithDsl).toHaveBeenCalledWith(shape, 'urn:ann', {name: 'Bo'}, {resolveShape: expect.any(Function)});
   });
 });
 

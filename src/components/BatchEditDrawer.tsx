@@ -5,7 +5,7 @@ import type { PropertyShapeWire, NodeShapeWire } from '@_linked/core/shapes/node
 import { shacl } from '@_linked/core/ontologies/shacl';
 import React from 'react';
 import { getPropertyUiType } from '../shape/propertyTypes.js';
-import { humanizeEnumLabel, enumOptions } from '../shape/nodeDisplay.js';
+import { fieldChoices } from '../shape/validation.js';
 import { Icons } from '@_linked/icons';
 import { Spinner } from '@_linked/primitives/components/Spinner';
 import style from './BatchEditDrawer.module.css';
@@ -102,7 +102,7 @@ function BatchEditDrawer({
     const uiType = getPropertyUiType(prop);
     if (uiType === 'boolean') return value === 'true' || value === true ? 'Yes' : 'No';
     if (uiType === 'enum-literal' || uiType === 'enum-iri') {
-      const match = enumOptions(prop).find((v) => v.id === value);
+      const match = fieldChoices(prop).find((v) => v.id === value);
       if (match) return match.label;
     }
     return String(value);
@@ -139,7 +139,7 @@ function BatchEditDrawer({
             onChange={(e) => updateFieldValue(label, e.target.value)}
           >
             <option value="">— Select —</option>
-            {enumOptions(prop).map((opt) => (
+            {fieldChoices(prop).map((opt) => (
               <option key={opt.id} value={opt.id}>
                 {opt.label}
               </option>

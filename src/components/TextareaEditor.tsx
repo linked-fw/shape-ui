@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { Textarea } from '@_linked/primitives/components/Textarea';
 
-export interface TextareaEditorProps {
-  onChange?: (e) => void;
+export interface TextareaEditorProps
+  extends Omit<
+    React.TextareaHTMLAttributes<HTMLTextAreaElement>,
+    'onChange' | 'value' | 'defaultValue' | 'children' | 'className' | 'property'
+  > {
+  onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
   value?: string[];
   of?: Record<string, any>;
   property?: string;
@@ -32,7 +36,7 @@ export const TextareaEditor = ({
   className,
   ...props
 }: TextareaEditorProps) => {
-  const onChangeHandler = (e) => {
+  const onChangeHandler = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (onChange) {
       onChange(e);
     }
@@ -49,6 +53,7 @@ export const TextareaEditor = ({
           : ''
       }
       value={value}
+      className={className}
       {...props}
     />
   );
