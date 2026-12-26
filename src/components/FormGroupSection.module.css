@@ -1,0 +1,54 @@
+/*
+ * A property group of a form or record view as a section: a heading (the group's label), a
+ * muted line with its description, and a light frame around its fields. Semantic theme tokens
+ * only, so light and dark follow the theme.
+ */
+
+/*
+ * The frame sits in the side padding of the form or record view around it: its negative side
+ * margins take back its own padding and border, so the fields inside keep the columns of the
+ * fields outside it. Its inset stays below that padding at every width (32px; 12px from
+ * 768px down, 8px from 480px down), so the frame never reaches past the card.
+ */
+.section {
+  --section-inset: var(--space-lg);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-field);
+  margin: var(--space-md) calc(-1 * (var(--section-inset) + 1px));
+  padding: var(--space-sm) var(--section-inset) var(--space-xs) var(--section-inset);
+}
+
+.section:first-child {
+  margin-top: var(--space-xs);
+}
+
+.section:last-child {
+  margin-bottom: var(--space-xs);
+}
+
+.heading {
+  margin: 0;
+  padding-top: var(--space-xs);
+  color: var(--text-primary);
+  font-size: var(--typography-font-size);
+  font-weight: 600;
+}
+
+.description {
+  margin: var(--space-2xs) 0 0;
+  color: var(--text-auxiliary);
+  font-size: var(--typography-small-size);
+}
+
+@media only screen and (max-width: 768px) {
+  .section {
+    --section-inset: var(--space-sm);
+  }
+}
+
+@media only screen and (max-width: 480px) {
+  .section {
+    --section-inset: var(--space-xs);
+    padding: var(--space-xs) var(--section-inset);
+  }
+}

@@ -41,8 +41,8 @@ around them, supplied once with `<DataManagerHostProvider host={host}>` and read
 | `resolveCatalog()` | no | every shape's wire metadata; `sh:class`-only relations resolve among these |
 | `resolveShapeCatalog()` | no | the `ShapeCatalog` every query is built in (below) |
 | `dataRoot` | for creates | the base IRI new instances are minted under |
-| `searchInstances`, `createInstance`, `updateInstance` | no | filled in from the DSL when absent |
-| `readInstance`, `inlineCreate`, `navigate`, `picking` | no | host-specific reads and flows |
+| `searchInstances`, `createInstance`, `updateInstance`, `readInstance` | no | filled in from the DSL when absent |
+| `inlineCreate`, `navigate`, `picking` | no | host-specific flows |
 
 **Which shapes a query resolves against.** Without `resolveShapeCatalog`, the default
 search, create and update register the shape they resolve in core's global registry
@@ -75,6 +75,34 @@ own can mark each inherited one with `inheritedFrom: {id}`, the IRI of the shape
 it. `AddInstanceForms` and `EditInstanceForms` then name that shape under the field's label and
 in the "Add optional field" menu ("from Action"), by its label in `allShapes` or else the last
 segment of its IRI. `inheritedFromName(property, shapes)` gives the same name.
+
+**Field order.** The forms (`AddInstanceForms`, `EditInstanceForms`), the record view
+(`InstanceView`) and the table's columns (`InstanceOverview`) render properties in form order:
+by `sh:order` ascending, properties without one after those with one, ties in the order the wire
+lists them; inherited properties first (the root ancestor's, then its child's, each in its own
+order), then the shape's own. `formOrder(properties)` returns that order, `formOrderBy(items,
+propertyOf)` the same for items that carry a property. A property with `displayHidden: true` is
+rendered by none of them, nor offered in "Add optional field". A host that renders a field
+itself (one the generic editors cannot edit) passes it to a form as `hostFields: [{property,
+node}]`; the form places it by its property's order.
+
+**Text over several lines.** A string property with `singleLine: false` (core's
+`multiLine: true`, `dash:singleLine false`) is a text area in the forms, with the text field's
+length and pattern limits.
+
+**Parts.** A property with `contains: true` and a `valueShape` the form's `allShapes` holds owns
+its values: they are parts of the record. The forms edit each part in place, in a form of the value
+shape's fields (`PartsField`), and never offer to pick an existing record, since a part belongs to
+one owner. "Add" adds an empty part while `sh:maxCount` allows; "Remove" takes one out. The form's
+value for the property holds the parts as objects: one with an `id` is an existing part (its
+values read with `readInstance` when the record's read gave only its id), one without is new.
+Saving the record, the default `updateInstance` keeps each existing part by its `{id}` in the
+record's write and then updates it in place, creates each new part with the record, and core
+deletes a part the value leaves out (the `contains` property owns it); the default
+`createInstance` creates the new parts with the record. A host with its own `updateInstance`
+does the same with what the form sends. Without the value shape in `allShapes` the field stays a
+relation field. `isPartsProperty`, `partShapeOf`, `partFieldsOf`, `isPartLoaded` and `partFields`
+(`@_linked/shape-ui/shape/parts`) are the rules, for a host's own write.
 
 ## Tests
 

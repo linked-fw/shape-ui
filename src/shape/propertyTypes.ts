@@ -1,6 +1,7 @@
 import type { PropertyShapeWire } from '@_linked/core/shapes/nodeShapeWire';
 import { shacl } from '@_linked/core/ontologies/shacl';
 import * as xsd from '@_linked/xsd/ontologies/xsd';
+import { fieldChoices } from './validation.js';
 
 /**
  * Classifies a SHACL property shape into a UI-level type.
@@ -23,18 +24,10 @@ export function getPropertyUiType(property: PropertyShapeWire): PropertyUiType |
   const nodeKind = property.nodeKind;
   if (!nodeKind) return null;
 
-  // Enum: sh:in with values present.
-  //
-  // `sh:in`, the metamodel spelling. The DTO's `inValues` is still read for a host that
-  // hands one over, but nothing in this package produces it any more.
-  // (was: accepts BOTH forms. The DTO calls it `inValues` — `{id, label}` pairs with a derived
-  // display label); the metamodel calls it `in` and keeps members as members. The table
-  // now receives the metamodel form, and keying only on `inValues` silently downgraded
-  // every enum column to a free-text filter and a free-text batch-edit input.
-  const enumValues =
-    ((property as {inValues?: unknown[]}).inValues) ??
-    ((property as unknown as {in?: unknown[]}).in);
-  if (enumValues && enumValues.length > 0) {
+  // Enum: sh:in with members, unless the property is deactivated (then its `sh:in` is not
+  // enforced and the property is a free field of its kind). The DTO's `inValues` is still read
+  // for a host that hands one over.
+  if (fieldChoices(property).length > 0) {
     if (nodeKind.id === shacl.Literal.id) return 'enum-literal';
     return 'enum-iri';
   }
